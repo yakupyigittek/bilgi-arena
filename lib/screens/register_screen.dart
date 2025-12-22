@@ -172,14 +172,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Logo alanı
                   Container(
                     padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppTheme.deepNavy.withOpacity(0.1),
+                    decoration: const BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.person_add,
                       size: 64,
-                      color: AppTheme.deepNavy,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -189,7 +189,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.deepNavy,
+                      color: AppTheme.vibrantPurple,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -215,7 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           decoration: InputDecoration(
                             labelText: 'Ad',
                             hintText: 'Adınız',
-                            prefixIcon: const Icon(Icons.person, color: AppTheme.deepNavy),
+                            prefixIcon: const Icon(Icons.person, color: AppTheme.vibrantPurple),
                             floatingLabelBehavior: FloatingLabelBehavior.auto,
                           ),
                           validator: (value) {
@@ -235,7 +235,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           decoration: InputDecoration(
                             labelText: 'Soyad',
                             hintText: 'Soyadınız',
-                            prefixIcon: const Icon(Icons.person, color: AppTheme.deepNavy),
+                            prefixIcon: const Icon(Icons.person, color: AppTheme.vibrantPurple),
                             floatingLabelBehavior: FloatingLabelBehavior.auto,
                           ),
                           validator: (value) {
@@ -257,7 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     decoration: InputDecoration(
                       labelText: 'Email',
                       hintText: 'ornek@email.com',
-                      prefixIcon: const Icon(Icons.email, color: AppTheme.deepNavy),
+                      prefixIcon: const Icon(Icons.email, color: AppTheme.vibrantPurple),
                       floatingLabelBehavior: FloatingLabelBehavior.auto,
                     ),
                     validator: (value) {
@@ -279,7 +279,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     decoration: InputDecoration(
                       labelText: 'Şifre',
                       hintText: 'En az 6 karakter',
-                      prefixIcon: const Icon(Icons.lock, color: AppTheme.deepNavy),
+                      prefixIcon: const Icon(Icons.lock, color: AppTheme.vibrantPurple),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
@@ -314,7 +314,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     decoration: InputDecoration(
                       labelText: 'Şifre Tekrar',
                       hintText: 'Şifrenizi tekrar girin',
-                      prefixIcon: const Icon(Icons.lock, color: AppTheme.deepNavy),
+                      prefixIcon: const Icon(Icons.lock, color: AppTheme.vibrantPurple),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePasswordConfirm
@@ -393,7 +393,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Text(
                           'Giriş Yap',
                           style: GoogleFonts.poppins(
-                            color: AppTheme.deepNavy,
+                            color: AppTheme.vibrantPurple,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:math';
 import '../models/yarisma_model.dart';
 
 /// Yarışma işlemleri için servis sınıfı
@@ -84,6 +85,53 @@ class YarismaService {
       } catch (e2) {
         throw 'Yarışma soruları alınırken bir hata oluştu: $e2';
       }
+    }
+  }
+
+  /// Belirli bir kategoriden rastgele N adet soru ID'si getirir
+  /// [kategoriId]: Kategori Document ID
+  /// [soruSayisi]: Kaç adet soru seçileceği (varsayılan 10)
+  Future<List<String>> getRastgeleSoruIdleri({
+    required String kategoriId,
+    int soruSayisi = 10,
+  }) async {
+    try {
+      // Kategorideki tüm soruları getir
+      final querySnapshot = await _firestore
+          .collection('soru')
+          .where('kategori_id', isEqualTo: kategoriId)
+          .get();
+
+      if (querySnapshot.docs.isEmpty) {
+        throw 'Bu kategoride soru bulunamadı';
+      }
+
+      // Tüm soru ID'lerini al
+      final tumSoruIdleri = querySnapshot.docs
+          .map((doc) => doc.id)
+          .toList();
+
+      // Eğer istenen soru sayısı mevcut sorulardan fazlaysa, tümünü döndür
+      if (tumSoruIdleri.length <= soruSayisi) {
+        // Sırayı karıştır ve döndür
+        tumSoruIdleri.shuffle(Random());
+        return tumSoruIdleri;
+      }
+
+      // Rastgele seçim yap
+      final random = Random();
+      final seciliSoruIdleri = <String>[];
+      final mevcutIdler = List<String>.from(tumSoruIdleri);
+
+      for (int i = 0; i < soruSayisi; i++) {
+        final randomIndex = random.nextInt(mevcutIdler.length);
+        seciliSoruIdleri.add(mevcutIdler[randomIndex]);
+        mevcutIdler.removeAt(randomIndex);
+      }
+
+      return seciliSoruIdleri;
+    } catch (e) {
+      throw 'Rastgele sorular seçilirken bir hata oluştu: $e';
     }
   }
 }

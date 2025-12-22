@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// Soru seçenek butonu widget'ı
 /// A, B, C, D seçeneklerini gösterir ve dokunma geri bildirimi sağlar
@@ -28,18 +29,25 @@ class _AnswerButtonState extends State<AnswerButton>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
+  late Animation<double> _bounceAnimation;
 
   @override
   void initState() {
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 300),
     );
     _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(
         parent: _animationController,
         curve: Curves.easeInOut,
+      ),
+    );
+    _bounceAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.elasticOut,
       ),
     );
   }
@@ -50,30 +58,54 @@ class _AnswerButtonState extends State<AnswerButton>
     super.dispose();
   }
 
-  Color _getButtonColor(BuildContext context) {
+  @override
+  void didUpdateWidget(AnswerButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showResult && !oldWidget.showResult) {
+      if (widget.isCorrect || widget.isSelected) {
+        _animationController.forward().then((_) => _animationController.reverse());
+      }
+    }
+  }
+
+  Color _getButtonColor() {
     if (widget.showResult) {
       if (widget.isCorrect) {
-        return Colors.green;
+        return AppTheme.freshGreen;
       } else if (widget.isSelected && !widget.isCorrect) {
-        return Colors.red;
+        return AppTheme.softRed;
       }
     }
     if (widget.isSelected) {
-      return Theme.of(context).colorScheme.primaryContainer;
+      return AppTheme.electricBlue;
     }
-    return Theme.of(context).colorScheme.surfaceVariant;
+    return Colors.white;
   }
 
-  Color _getTextColor(BuildContext context) {
+  Color _getTextColor() {
     if (widget.showResult) {
       if (widget.isCorrect || (widget.isSelected && !widget.isCorrect)) {
         return Colors.white;
       }
     }
     if (widget.isSelected) {
-      return Theme.of(context).colorScheme.onPrimaryContainer;
+      return Colors.white;
     }
-    return Theme.of(context).colorScheme.onSurfaceVariant;
+    return const Color(0xFF1A1A2E);
+  }
+
+  Color _getBorderColor() {
+    if (widget.showResult) {
+      if (widget.isCorrect) {
+        return AppTheme.freshGreen;
+      } else if (widget.isSelected && !widget.isCorrect) {
+        return AppTheme.softRed;
+      }
+    }
+    if (widget.isSelected) {
+      return AppTheme.electricBlue;
+    }
+    return Colors.grey[300]!;
   }
 
   @override
@@ -86,39 +118,47 @@ class _AnswerButtonState extends State<AnswerButton>
       },
       onTapCancel: () => _animationController.reverse(),
       child: ScaleTransition(
-        scale: _scaleAnimation,
+        scale: widget.showResult ? _bounceAnimation : _scaleAnimation,
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: _getButtonColor(context),
-            borderRadius: BorderRadius.circular(12),
-            border: widget.isSelected
-                ? Border.all(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 2,
-                  )
-                : null,
+            color: _getButtonColor(),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: _getBorderColor(),
+              width: 2,
+            ),
+            boxShadow: [
+              if (widget.isSelected || widget.showResult)
+                BoxShadow(
+                  color: _getButtonColor().withOpacity(0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+            ],
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: widget.onTap,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(18),
                 child: Row(
                   children: [
                     // Seçenek etiketi (A, B, C, D)
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: widget.showResult && widget.isCorrect
-                            ? Colors.white.withOpacity(0.3)
-                            : Colors.transparent,
+                            ? Colors.white.withOpacity(0.25)
+                            : widget.isSelected
+                                ? Colors.white.withOpacity(0.25)
+                                : AppTheme.vibrantPurple.withOpacity(0.1),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: _getTextColor(context),
+                          color: _getTextColor(),
                           width: 2,
                         ),
                       ),
@@ -126,9 +166,9 @@ class _AnswerButtonState extends State<AnswerButton>
                         child: Text(
                           widget.optionLabel,
                           style: TextStyle(
-                            color: _getTextColor(context),
+                            color: _getTextColor(),
                             fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                            fontSize: 20,
                           ),
                         ),
                       ),
@@ -139,22 +179,53 @@ class _AnswerButtonState extends State<AnswerButton>
                       child: Text(
                         widget.optionText,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: _getTextColor(context),
+                              color: _getTextColor(),
                               fontWeight: widget.isSelected
                                   ? FontWeight.w600
-                                  : FontWeight.normal,
+                                  : FontWeight.w500,
+                              fontSize: 16,
                             ),
                       ),
                     ),
                     // Seçili veya doğru cevap ikonu
-                    if (widget.isSelected || (widget.showResult && widget.isCorrect))
-                      Icon(
-                        widget.showResult && widget.isCorrect
-                            ? Icons.check_circle
-                            : widget.isSelected
-                                ? Icons.radio_button_checked
-                                : null,
-                        color: _getTextColor(context),
+                    if (widget.showResult && widget.isCorrect)
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_circle,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      )
+                    else if (widget.showResult && widget.isSelected && !widget.isCorrect)
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.cancel,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      )
+                    else if (widget.isSelected)
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.radio_button_checked,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                       ),
                   ],
                 ),

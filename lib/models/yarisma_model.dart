@@ -7,6 +7,7 @@ class YarismaModel {
   final String durum; // "aktif" | "pasif"
   final String? _yarismaAdi; // Yarışma adı (Firestore'dan)
   final String? documentId; // Firestore document ID
+  final String? kategoriId; // Kategori ID (Firestore'dan)
 
   YarismaModel({
     required this.yarismaId,
@@ -15,6 +16,7 @@ class YarismaModel {
     required this.durum,
     String? yarismaAdi,
     this.documentId,
+    this.kategoriId,
   }) : _yarismaAdi = yarismaAdi;
 
   /// Firestore'dan gelen Map'i YarismaModel'e dönüştürür
@@ -38,6 +40,7 @@ class YarismaModel {
       durum: data['durum'] as String? ?? 'pasif',
       yarismaAdi: yarismaAdi,
       documentId: docId,
+      kategoriId: data['kategori_id'] as String?,
     );
   }
 
@@ -49,6 +52,7 @@ class YarismaModel {
       'bitis_zamani': bitisZamani,
       'durum': durum,
       if (_yarismaAdi != null) 'yarisma_adi': _yarismaAdi,
+      if (kategoriId != null) 'kategori_id': kategoriId,
     };
   }
 

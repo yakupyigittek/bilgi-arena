@@ -3,6 +3,7 @@ import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../models/kullanici_model.dart';
 import '../widgets/profil_avatar.dart';
+import '../theme/app_theme.dart';
 
 /// Profil ekranı
 /// Kullanıcı bilgilerini, toplam puanı ve katılım sayısını gösterir
@@ -179,35 +180,38 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Çıkış Yap',
-            onPressed: _signOut,
-          ),
-        ],
-      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.vibrantPurple))
           : _errorMessage != null
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[300],
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softRed.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: AppTheme.softRed,
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        _errorMessage!,
-                        style: TextStyle(color: Colors.red[700]),
-                        textAlign: TextAlign.center,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: AppTheme.softRed,
+                            fontSize: 16,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       ElevatedButton(
                         onPressed: _loadKullaniciBilgileri,
                         child: const Text('Tekrar Dene'),
@@ -219,154 +223,186 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ? const Center(
                       child: Text('Kullanıcı bilgileri bulunamadı'),
                     )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          // Profil kartı
-                          Card(
+                  : Column(
+                      children: [
+                        // Gradyanlı Header
+                        Container(
+                          width: double.infinity,
+                          decoration: const BoxDecoration(
+                            gradient: AppTheme.primaryGradient,
+                            borderRadius: BorderRadius.only(
+                              bottomLeft: Radius.circular(32),
+                              bottomRight: Radius.circular(32),
+                            ),
+                          ),
+                          child: SafeArea(
+                            bottom: false,
                             child: Padding(
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
                               child: Column(
                                 children: [
-                                  // Avatar
-                                  ProfilAvatar(
-                                    basHarfler: _kullanici!.basHarfler,
-                                    size: 100,
+                                  // Başlık ve çıkış butonu
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Profilim',
+                                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.2),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: IconButton(
+                                          icon: const Icon(Icons.logout, color: Colors.white),
+                                          tooltip: 'Çıkış Yap',
+                                          onPressed: _signOut,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  // Kullanıcı adı
+                                  const SizedBox(height: 32),
+                                  // Avatar ve kullanıcı bilgileri
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 4,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.2),
+                                          blurRadius: 20,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ProfilAvatar(
+                                      basHarfler: _kullanici!.basHarfler,
+                                      size: 100,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
                                   Text(
                                     _kullanici!.tamAd,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall
-                                        ?.copyWith(
+                                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                          color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                         ),
                                   ),
                                   const SizedBox(height: 8),
-                                  // Email
                                   Text(
                                     _kullanici!.email,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: Colors.grey[600],
+                                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                          color: Colors.white.withOpacity(0.9),
                                         ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          // İstatistikler
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatCard(
-                                  context,
-                                  'Toplam Puan',
-                                  '${_kullanici!.toplamPuan}',
-                                  Icons.star,
-                                  Colors.amber,
+                        ),
+                        // İstatistikler
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildModernStatCard(
+                                        context,
+                                        'Toplam Puan',
+                                        '${_kullanici!.toplamPuan}',
+                                        Icons.emoji_events,
+                                        AppTheme.sunsetOrange,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: _buildModernStatCard(
+                                        context,
+                                        'Katılım',
+                                        '${_kullanici!.katilimSayisi}',
+                                        Icons.quiz,
+                                        AppTheme.electricBlue,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: _buildStatCard(
-                                  context,
-                                  'Katılım',
-                                  '${_kullanici!.katilimSayisi}',
-                                  Icons.quiz,
-                                  Colors.blue,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          // Bilgi kartları
-                          _buildInfoCard(
-                            context,
-                            Icons.person,
-                            'Kullanıcı ID',
-                            _kullanici!.uid,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildInfoCard(
-                            context,
-                            Icons.email,
-                            'Email',
-                            _kullanici!.email,
-                          ),
-                          if (_kullanici!.olusturmaTarihi != null) ...[
-                            const SizedBox(height: 16),
-                            _buildInfoCard(
-                              context,
-                              Icons.calendar_today,
-                              'Kayıt Tarihi',
-                              _formatDate(_kullanici!.olusturmaTarihi!),
+                              ],
                             ),
-                          ],
-                        ],
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
     );
   }
 
-  Widget _buildStatCard(
+  Widget _buildModernStatCard(
     BuildContext context,
     String label,
     String value,
     IconData icon,
     Color color,
   ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Icon(icon, size: 32, color: color),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-              textAlign: TextAlign.center,
-            ),
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            color,
+            color.withOpacity(0.7),
           ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 32, color: Colors.white),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.white.withOpacity(0.9),
+                  fontWeight: FontWeight.w500,
+                ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
-  }
-
-  Widget _buildInfoCard(
-    BuildContext context,
-    IconData icon,
-    String label,
-    String value,
-  ) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        title: Text(label),
-        subtitle: Text(value),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
   }
 }
 

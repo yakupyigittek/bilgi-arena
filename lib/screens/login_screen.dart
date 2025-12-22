@@ -86,14 +86,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Logo alanı
                   Container(
                     padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppTheme.deepNavy.withOpacity(0.1),
+                    decoration: const BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.quiz,
                       size: 64,
-                      color: AppTheme.deepNavy,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.deepNavy,
+                      color: AppTheme.vibrantPurple,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -126,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(
                       labelText: 'Email',
                       hintText: 'ornek@email.com',
-                      prefixIcon: const Icon(Icons.email, color: AppTheme.deepNavy),
+                      prefixIcon: const Icon(Icons.email, color: AppTheme.vibrantPurple),
                       floatingLabelBehavior: FloatingLabelBehavior.auto,
                     ),
                     validator: (value) {
@@ -148,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: InputDecoration(
                       labelText: 'Şifre',
                       hintText: 'Şifrenizi girin',
-                      prefixIcon: const Icon(Icons.lock, color: AppTheme.deepNavy),
+                      prefixIcon: const Icon(Icons.lock, color: AppTheme.vibrantPurple),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
@@ -231,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           'Kayıt Ol',
                           style: GoogleFonts.poppins(
-                            color: AppTheme.deepNavy,
+                            color: AppTheme.vibrantPurple,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),

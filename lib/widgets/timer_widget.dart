@@ -100,70 +100,46 @@ class _TimerWidgetState extends State<TimerWidget> {
   @override
   Widget build(BuildContext context) {
     if (_isTimeUp) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.red,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.timer_off, color: Colors.white, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              'Süre Doldu',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_off, color: Colors.white, size: 20),
+          const SizedBox(width: 8),
+          const Text(
+            'Süre Doldu',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
-    final isUrgent = _remainingTime.inMinutes < 5;
+    final isUrgent = _remainingTime.inMinutes < 2;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: isUrgent
-            ? Colors.orange.withOpacity(0.2)
-            : Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isUrgent
-              ? Colors.orange
-              : Theme.of(context).colorScheme.primary,
-          width: 1.5,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.timer,
+          color: isUrgent ? Colors.orange : Colors.white,
+          size: 20,
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.timer,
-            color: isUrgent
-                ? Colors.orange
-                : Theme.of(context).colorScheme.onPrimaryContainer,
-            size: 20,
+        const SizedBox(width: 8),
+        Text(
+          _formatDuration(_remainingTime),
+          style: TextStyle(
+            color: isUrgent ? Colors.orange : Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            fontFeatures: const [
+              FontFeature.tabularFigures(),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(
-            _formatDuration(_remainingTime),
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: isUrgent
-                      ? Colors.orange
-                      : Theme.of(context).colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.bold,
-                  fontFeatures: const [
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -10,6 +10,7 @@ import '../services/auth_service.dart';
 import '../widgets/progress_indicator.dart';
 import '../widgets/answer_button.dart';
 import '../widgets/timer_widget.dart';
+import '../theme/app_theme.dart';
 
 class QuizScreen extends StatefulWidget {
   final YarismaModel yarisma;
@@ -47,7 +48,18 @@ class _QuizScreenState extends State<QuizScreen> {
     }
 
     try {
-      final soruIdleri = await _yarismaService.getYarismaSoruIdleri(widget.yarisma.documentId!);
+       List<String> soruIdleri;
+
+      // Eğer yarışmada kategori_id varsa, o kategoriden rastgele 10 soru seç
+      if (widget.yarisma.kategoriId != null && widget.yarisma.kategoriId!.isNotEmpty) {
+        soruIdleri = await _yarismaService.getRastgeleSoruIdleri(
+          kategoriId: widget.yarisma.kategoriId!,
+          soruSayisi: 10,
+        );
+      } else {
+        // Eski yöntem: yarisma_soru koleksiyonundan soru ID'lerini al
+        soruIdleri = await _yarismaService.getYarismaSoruIdleri(widget.yarisma.documentId!);
+      }
 
       if (soruIdleri.isEmpty) {
         if (mounted) {
@@ -180,61 +192,169 @@ class _QuizScreenState extends State<QuizScreen> {
     final isLastQuestion = _currentQuestionIndex == _sorular.length - 1;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text(widget.yarisma.displayName),
+        title: Text(
+          widget.yarisma.displayName,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: TimerWidget(
-                duration: const Duration(minutes: 10),
-                onTimeUp: () {
-                  if (!_isSubmitting) _completeQuiz();
-                },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: TimerWidget(
+                  duration: const Duration(minutes: 10),
+                  onTimeUp: () {
+                    if (!_isSubmitting) _completeQuiz();
+                  },
+                ),
               ),
             ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            QuizProgressIndicator(currentQuestion: _currentQuestionIndex + 1, totalQuestions: _sorular.length),
-            const SizedBox(height: 32),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(currentSoru.soruMetni, style: Theme.of(context).textTheme.headlineSmall),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ...List.generate(currentSoru.secenekler.length, (index) {
-              final optionLabel = String.fromCharCode(65 + index);
-              final optionText = currentSoru.secenekler[index];
-              return AnswerButton(
-                optionLabel: optionLabel,
-                optionText: optionText,
-                isSelected: _selectedAnswer == optionLabel,
-                isCorrect: currentSoru.dogruCevap.toUpperCase() == optionLabel.toUpperCase(),
-                showResult: _showResult,
-                onTap: () => _onAnswerSelected(optionLabel),
-              );
-            }),
-            const SizedBox(height: 24),
-            if (_showResult)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _nextQuestion,
-                  child: _isSubmitting ? const CircularProgressIndicator() : Text(isLastQuestion ? 'Tamamla' : 'Sonraki Soru'),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.vibrantPurple,
+              AppTheme.electricBlue,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              const SizedBox(height: 16),
+              // Progress indicator
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: QuizProgressIndicator(
+                  currentQuestion: _currentQuestionIndex + 1,
+                  totalQuestions: _sorular.length,
                 ),
               ),
-          ],
+              const SizedBox(height: 24),
+              // Soru kartı ve cevaplar
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF5F7FA),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(32),
+                      topRight: Radius.circular(32),
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Soru kartı
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.vibrantPurple.withOpacity(0.1),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            currentSoru.soruMetni,
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF1A1A2E),
+                                  height: 1.4,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        // Cevap seçenekleri
+                        ...List.generate(currentSoru.secenekler.length, (index) {
+                          final optionLabel = String.fromCharCode(65 + index);
+                          final optionText = currentSoru.secenekler[index];
+                          return AnswerButton(
+                            optionLabel: optionLabel,
+                            optionText: optionText,
+                            isSelected: _selectedAnswer == optionLabel,
+                            isCorrect: currentSoru.dogruCevap.toUpperCase() == optionLabel.toUpperCase(),
+                            showResult: _showResult,
+                            onTap: () => _onAnswerSelected(optionLabel),
+                          );
+                        }),
+                        const SizedBox(height: 24),
+                        // Sonraki soru butonu
+                        if (_showResult)
+                          Container(
+                            width: double.infinity,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              gradient: AppTheme.primaryGradient,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.vibrantPurple.withOpacity(0.4),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: _isSubmitting ? null : _nextQuestion,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: _isSubmitting
+                                  ? const CircularProgressIndicator(color: Colors.white)
+                                  : Text(
+                                      isLastQuestion ? 'Tamamla' : 'Sonraki Soru',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-// _getZorlukColor gibi yardımcı fonksiyonlar aynı kalabilir
