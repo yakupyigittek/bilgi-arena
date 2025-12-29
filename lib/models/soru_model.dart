@@ -7,6 +7,7 @@ class SoruModel {
   final String dogruCevap; // "A", "B", "C" veya "D"
   final String zorluk; // "kolay", "orta", "zor"
   final String? documentId; // Firestore document ID
+  final String? kategoriId; // Kategori document ID
 
   SoruModel({
     required this.soruId,
@@ -15,6 +16,7 @@ class SoruModel {
     required this.dogruCevap,
     required this.zorluk,
     this.documentId,
+    this.kategoriId,
   });
 
   /// Firestore'dan gelen Map'i SoruModel'e dönüştürür
@@ -67,6 +69,7 @@ class SoruModel {
     final soruId = data['soru_id'] as int? ?? 0;
     final dogruCevap = data['dogru_cevap'] as String? ?? '';
     final zorluk = data['zorluk'] as String? ?? 'orta';
+    final kategoriId = data['kategori_id'] as String?;
 
     return SoruModel(
       soruId: soruId,
@@ -75,6 +78,7 @@ class SoruModel {
       dogruCevap: dogruCevap,
       zorluk: zorluk,
       documentId: docId,
+      kategoriId: kategoriId,
     );
   }
 

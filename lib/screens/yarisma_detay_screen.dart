@@ -28,6 +28,8 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
   int _soruSayisi = 0;
   bool _isLoading = true;
   bool _isStarting = false;
+  bool _hasDevamEdenYarisma = false;
+  Map<String, dynamic>? _devamEdenKatilim;
 
   @override
   void initState() {
@@ -47,11 +49,26 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
       return;
     }
     try {
+      final user = _authService.currentUser;
       final soruSayisi =
           await _yarismaService.getYarismaSoruSayisi(widget.yarisma.documentId!);
+
+      // Devam eden yarışma kontrolü
+      bool hasDevamEden = false;
+      Map<String, dynamic>? devamEdenKatilim;
+      if (user != null) {
+        final katilim = await _katilimService.getKatilim(widget.yarisma.documentId!, user.uid);
+        if (katilim != null && katilim['durum'] == 'devam_ediyor') {
+          hasDevamEden = true;
+          devamEdenKatilim = katilim;
+        }
+      }
+
       if (mounted) {
         setState(() {
           _soruSayisi = soruSayisi;
+          _hasDevamEdenYarisma = hasDevamEden;
+          _devamEdenKatilim = devamEdenKatilim;
           _isLoading = false;
         });
       }
@@ -63,6 +80,59 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Hata: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Devam eden yarışmayı sürdürür
+  Future<void> _continueYarisma() async {
+    final user = _authService.currentUser;
+    if (user == null || widget.yarisma.documentId == null) return;
+
+    if (!widget.yarisma.isAktif) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bu yarışma aktif değil'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isStarting = true;
+    });
+
+    try {
+      // En güncel devam eden katılımı çek
+      _devamEdenKatilim = await _katilimService.getDevamEdenKatilim(
+        widget.yarisma.documentId!,
+        user.uid,
+      );
+      final sonSoruIndex = _devamEdenKatilim?['son_soru_index'] as int? ?? 0;
+
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => QuizScreen(
+              yarisma: widget.yarisma,
+              devamEdenYarisma: true,
+              baslangicIndex: sonSoruIndex,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isStarting = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Yarışma devam ettirilirken hata: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -107,28 +177,63 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
     });
 
     try {
-      // Katılım kaydını oluştur (documentId kullanarak)
+      // Eğer devam eden bir katılım varsa, kullanıcıdan onay al ve iptal et
+      final mevcutDevam = await _katilimService.getDevamEdenKatilim(widget.yarisma.documentId!, user.uid);
+      if (mevcutDevam != null) {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Yarışmayı Baştan Başlat?'),
+            content: const Text('Devam eden bir yarışmanız var. Baştan başlatmak için mevcut ilerleme silinecek.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İptal')),
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Baştan Başlat')),
+            ],
+          ),
+        );
+        if (confirm != true) {
+          if (mounted) setState(() => _isStarting = false);
+          return;
+        }
+        await _katilimService.iptalEtDevamEdenKatilim(
+          yarismaId: widget.yarisma.documentId!,
+          kullaniciId: user.uid,
+        );
+      }
+
+      // Başlatmadan önce kullanılacak soru setini üret
+      List<String> soruIdleri;
+      if (widget.yarisma.kategoriId != null && widget.yarisma.kategoriId!.isNotEmpty) {
+        soruIdleri = await _yarismaService.getRastgeleSoruIdleri(
+          kategoriId: widget.yarisma.kategoriId!,
+          soruSayisi: 10,
+        );
+      } else {
+        soruIdleri = await _yarismaService.getYarismaSoruIdleri(widget.yarisma.documentId!);
+      }
+
+      // Katılım kaydını oluştur ve soru setini kaydet
       await _katilimService.kaydetKatilim(
         yarismaId: widget.yarisma.documentId!,
         kullaniciId: user.uid,
         baslangicZamani: DateTime.now(),
+        soruIdList: soruIdleri,
       );
 
       if (mounted) {
-        // Quiz ekranına yönlendir
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (context) => QuizScreen(
               yarisma: widget.yarisma,
+              devamEdenYarisma: false,
+              baslangicIndex: 0,
             ),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _isStarting = false;
-        });
+        setState(() => _isStarting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Yarışma başlatılırken hata: $e'),
@@ -214,9 +319,9 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                     Expanded(
                       child: Container(
                         width: double.infinity,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF5F7FA),
-                          borderRadius: BorderRadius.only(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(32),
                             topRight: Radius.circular(32),
                           ),
@@ -230,7 +335,7 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                               Container(
                                 padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: Theme.of(context).cardColor,
                                   borderRadius: BorderRadius.circular(20),
                                   boxShadow: [
                                     BoxShadow(
@@ -247,7 +352,7 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                                       'Yarışma Bilgileri',
                                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                             fontWeight: FontWeight.bold,
-                                            color: const Color(0xFF1A1A2E),
+                                            color: Theme.of(context).colorScheme.onSurface,
                                           ),
                                     ),
                                     const SizedBox(height: 20),
@@ -278,6 +383,56 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                                 ),
                               ),
                               const SizedBox(height: 32),
+                              // Devam Et butonu (eğer devam eden yarışma varsa)
+                              if (_hasDevamEdenYarisma)
+                                Container(
+                                  width: double.infinity,
+                                  height: 56,
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        AppTheme.electricBlue,
+                                        AppTheme.electricBlue.withOpacity(0.8),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppTheme.electricBlue.withOpacity(0.4),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ElevatedButton(
+                                    onPressed: widget.yarisma.isAktif && !_isStarting ? _continueYarisma : null,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: _isStarting
+                                        ? const CircularProgressIndicator(color: Colors.white)
+                                        : Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(Icons.refresh, size: 28),
+                                              const SizedBox(width: 12),
+                                              Text(
+                                                'Devam Et',
+                                                style: const TextStyle(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ),
                               // Başlat butonu
                               Container(
                                 width: double.infinity,
@@ -304,6 +459,8 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.transparent,
                                     shadowColor: Colors.transparent,
+                                    minimumSize: const Size.fromHeight(56),
+                                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
@@ -313,14 +470,19 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                                       : Row(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
-                                            const Icon(Icons.play_arrow, size: 28),
-                                            const SizedBox(width: 12),
-                                            Text(
-                                              widget.yarisma.isAktif ? 'Yarışmayı Başlat' : 'Yarışma Aktif Değil',
-                                              style: const TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
+                                            const Icon(Icons.play_arrow, size: 24),
+                                            const SizedBox(width: 10),
+                                            Flexible(
+                                              child: Text(
+                                                widget.yarisma.isAktif ? 'Yarışmayı Başlat' : 'Yarışma Aktif Değil',
+                                                textAlign: TextAlign.center,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 18,
+                                                  height: 1.2,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -364,7 +526,7 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                     ),
               ),
               const SizedBox(height: 4),
@@ -372,7 +534,7 @@ class _YarismaDetayScreenState extends State<YarismaDetayScreen> {
                 value,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1A1A2E),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
               ),
             ],

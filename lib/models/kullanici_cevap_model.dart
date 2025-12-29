@@ -8,6 +8,7 @@ class KullaniciCevapModel {
   final int puan; // Soru zorluğuna göre hesaplanan puan
   final DateTime? cevapZamani;
   final String? documentId; // Firestore document ID
+  final String? kategoriId; // Sorunun ait olduğu kategori ID'si
 
   KullaniciCevapModel({
     required this.yarismaId,
@@ -17,6 +18,7 @@ class KullaniciCevapModel {
     required this.puan,
     this.cevapZamani,
     this.documentId,
+    this.kategoriId,
   });
 
   /// Firestore'dan gelen Map'i KullaniciCevapModel'e dönüştürür
@@ -46,6 +48,7 @@ class KullaniciCevapModel {
       puan: data['puan'] as int? ?? 0,
       cevapZamani: cevapZamani,
       documentId: docId,
+      kategoriId: data['kategori_id'] as String?,
     );
   }
 
@@ -58,6 +61,8 @@ class KullaniciCevapModel {
       'cevap': cevap,
       'puan': puan,
       'cevap_zamani': cevapZamani ?? DateTime.now(),
+      if (kategoriId != null) 'kategori_id': kategoriId,
     };
   }
 }
+

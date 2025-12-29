@@ -14,8 +14,15 @@ import '../theme/app_theme.dart';
 
 class QuizScreen extends StatefulWidget {
   final YarismaModel yarisma;
+  final bool devamEdenYarisma; // Devam eden yarışma mı?
+  final int? baslangicIndex; // Başlangıç index'i (devam eden yarışma için)
 
-  const QuizScreen({super.key, required this.yarisma});
+  const QuizScreen({
+    super.key,
+    required this.yarisma,
+    this.devamEdenYarisma = false,
+    this.baslangicIndex,
+  });
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -41,6 +48,44 @@ class _QuizScreenState extends State<QuizScreen> {
     _loadSorular();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+  }
+
+  Future<bool> _onWillPop() async {
+    // Geri butonuna basıldığında ilerlemeyi kaydet
+    await _saveProgress();
+    return true;
+  }
+
+  Future<void> _saveProgress() async {
+    final user = _authService.currentUser;
+    final yarismaDocId = widget.yarisma.documentId;
+    if (user == null || yarismaDocId == null || _sorular.isEmpty) return;
+
+    try {
+      // Cevaplanan soru ID'lerini topla
+      final cevaplananSoruIdleri = <String>[];
+      final cevaplar = await _puanService.getKullaniciCevaplari(yarismaDocId, user.uid);
+      for (var cevap in cevaplar) {
+        if (cevap.soruId.isNotEmpty) {
+          cevaplananSoruIdleri.add(cevap.soruId);
+        }
+      }
+
+      await _katilimService.guncelleSonSoruIndex(
+        yarismaId: yarismaDocId,
+        kullaniciId: user.uid,
+        sonSoruIndex: _currentQuestionIndex,
+        cevaplananSoruIdleri: cevaplananSoruIdleri,
+      );
+    } catch (e) {
+      // Hata durumunda sessizce devam et
+      print('İlerleme kaydedilirken hata: $e');
+    }
+  }
+
   Future<void> _loadSorular() async {
     if (widget.yarisma.documentId == null) {
       _showErrorAndPop('Yarışma kimliği geçersiz!');
@@ -48,8 +93,54 @@ class _QuizScreenState extends State<QuizScreen> {
     }
 
     try {
-       List<String> soruIdleri;
+      final user = _authService.currentUser;
+      if (user == null) {
+        _showErrorAndPop('Kullanıcı bulunamadı!');
+        return;
+      }
 
+      List<String> soruIdleri;
+
+      // Devam eden yarışma kontrolü
+      if (widget.devamEdenYarisma) {
+        final katilim = await _katilimService.getKatilim(widget.yarisma.documentId!, user.uid);
+        if (katilim != null) {
+          // Katılımda kayıtlı soru seti varsa onu kullan
+          final kayitliSoruList = (katilim['soru_id_list'] as List<dynamic>?)?.map((e) => e.toString()).toList();
+          List<String> soruIdleri;
+
+          if (kayitliSoruList != null && kayitliSoruList.isNotEmpty) {
+            soruIdleri = kayitliSoruList;
+          } else if (widget.yarisma.kategoriId != null && widget.yarisma.kategoriId!.isNotEmpty) {
+            soruIdleri = await _yarismaService.getRastgeleSoruIdleri(
+              kategoriId: widget.yarisma.kategoriId!,
+              soruSayisi: 10,
+            );
+          } else {
+            soruIdleri = await _yarismaService.getYarismaSoruIdleri(widget.yarisma.documentId!);
+          }
+
+          final sorular = await _soruService.getSorularByIds(soruIdleri);
+          final soruMap = {for (var s in sorular) s.documentId: s};
+          final siraliSorular = soruIdleri
+              .map((id) => soruMap[id])
+              .where((s) => s != null)
+              .cast<SoruModel>()
+              .toList();
+
+          final sonSoruIndex = katilim['son_soru_index'] as int? ?? 0;
+          if (mounted) {
+            setState(() {
+              _sorular = siraliSorular;
+              _currentQuestionIndex = (widget.baslangicIndex ?? sonSoruIndex).clamp(0, siraliSorular.length - 1);
+              _isLoading = false;
+            });
+          }
+          return;
+        }
+      }
+
+      // Yeni yarışma veya devam eden yarışma bulunamadı
       // Eğer yarışmada kategori_id varsa, o kategoriden rastgele 10 soru seç
       if (widget.yarisma.kategoriId != null && widget.yarisma.kategoriId!.isNotEmpty) {
         soruIdleri = await _yarismaService.getRastgeleSoruIdleri(
@@ -126,6 +217,9 @@ class _QuizScreenState extends State<QuizScreen> {
         cevap: answer,
         soru: currentSoru,
       );
+
+      // İlerlemeyi kaydet
+      await _saveProgress();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -142,6 +236,8 @@ class _QuizScreenState extends State<QuizScreen> {
         _selectedAnswer = null;
         _showResult = false;
       });
+      // Soru değiştiğinde ilerlemeyi anında kaydet
+      await _saveProgress();
     } else {
       await _completeQuiz();
     }
@@ -180,6 +276,13 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   @override
+  void dispose() {
+    // Ekran kapatılırken mevcut ilerlemeyi kaydet
+    _saveProgress();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
@@ -191,9 +294,17 @@ class _QuizScreenState extends State<QuizScreen> {
     final currentSoru = _sorular[_currentQuestionIndex];
     final isLastQuestion = _currentQuestionIndex == _sorular.length - 1;
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
+    return PopScope(
+      canPop: true,
+      onPopInvoked: (didPop) {
+        if (didPop) {
+          // Geri butonuna basıldığında ilerlemeyi kaydet
+          _saveProgress();
+        }
+      },
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
         title: Text(
           widget.yarisma.displayName,
           style: const TextStyle(
@@ -257,9 +368,9 @@ class _QuizScreenState extends State<QuizScreen> {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF5F7FA),
-                    borderRadius: BorderRadius.only(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(32),
                       topRight: Radius.circular(32),
                     ),
@@ -274,7 +385,7 @@ class _QuizScreenState extends State<QuizScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: Theme.of(context).cardColor,
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
@@ -288,7 +399,7 @@ class _QuizScreenState extends State<QuizScreen> {
                             currentSoru.soruMetni,
                             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF1A1A2E),
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   height: 1.4,
                                 ),
                           ),
@@ -308,44 +419,8 @@ class _QuizScreenState extends State<QuizScreen> {
                           );
                         }),
                         const SizedBox(height: 24),
-                        // Sonraki soru butonu
-                        if (_showResult)
-                          Container(
-                            width: double.infinity,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              gradient: AppTheme.primaryGradient,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.vibrantPurple.withOpacity(0.4),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: ElevatedButton(
-                              onPressed: _isSubmitting ? null : _nextQuestion,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: _isSubmitting
-                                  ? const CircularProgressIndicator(color: Colors.white)
-                                  : Text(
-                                      isLastQuestion ? 'Tamamla' : 'Sonraki Soru',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        const SizedBox(height: 24),
+                        // Altta boşluk; alt barda buton var
+                        const SizedBox(height: 80),
                       ],
                     ),
                   ),
@@ -354,6 +429,32 @@ class _QuizScreenState extends State<QuizScreen> {
             ],
           ),
         ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: ElevatedButton(
+              onPressed: (_showResult && !_isSubmitting)
+                  ? _nextQuestion
+                  : null,
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                backgroundColor: (_showResult && !_isSubmitting)
+                    ? AppTheme.vibrantPurple
+                    : Colors.grey,
+                foregroundColor: Colors.white,
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white))
+                  : Text(isLastQuestion ? 'Tamamla' : 'Sonraki Soru',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+      ),
       ),
     );
   }

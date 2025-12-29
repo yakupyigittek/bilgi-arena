@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import '../services/leaderboard_service.dart';
+import '../services/theme_service.dart';
 import '../models/kullanici_model.dart';
 import '../widgets/profil_avatar.dart';
 import '../theme/app_theme.dart';
@@ -17,15 +20,40 @@ class ProfilScreen extends StatefulWidget {
 class _ProfilScreenState extends State<ProfilScreen> {
   final AuthService _authService = AuthService();
   final UserService _userService = UserService();
+  final LeaderboardService _leaderboardService = LeaderboardService();
 
   KullaniciModel? _kullanici;
   bool _isLoading = true;
   String? _errorMessage;
+  List<Map<String, dynamic>> _kategoriler = [];
+  Map<String, String> _kategoriIsimleri = {}; // kategoriId -> kategoriAdi
 
   @override
   void initState() {
     super.initState();
+    _loadKategoriler();
     _loadKullaniciBilgileri();
+  }
+
+  /// Kategorileri yükler
+  Future<void> _loadKategoriler() async {
+    try {
+      final kategoriler = await _leaderboardService.getKategoriler();
+      final kategoriIsimleri = <String, String>{};
+      for (var kategori in kategoriler) {
+        final id = kategori['id'] as String?;
+        final ad = kategori['kategori_adi'] as String? ?? kategori['ad'] as String? ?? 'Bilinmeyen';
+        if (id != null) {
+          kategoriIsimleri[id] = ad;
+        }
+      }
+      setState(() {
+        _kategoriler = kategoriler;
+        _kategoriIsimleri = kategoriIsimleri;
+      });
+    } catch (e) {
+      print('Kategoriler yüklenirken hata: $e');
+    }
   }
 
   /// Kullanıcı bilgilerini yükler
@@ -94,46 +122,37 @@ class _ProfilScreenState extends State<ProfilScreen> {
       // Hata durumunda da fallback bilgileri göster
       print('Kullanıcı bilgileri yüklenirken hata: $e');
       
-      if (user != null) {
-        String ad = 'Kullanıcı';
-        String soyad = '';
-        
-        if (user.displayName != null && user.displayName!.isNotEmpty) {
-          final nameParts = user.displayName!.split(' ');
-          if (nameParts.isNotEmpty) {
-            ad = nameParts.first;
-            if (nameParts.length > 1) {
-              soyad = nameParts.sublist(1).join(' ');
-            }
-          }
-        } else if (user.email != null) {
-          final emailParts = user.email!.split('@');
-          if (emailParts.isNotEmpty) {
-            ad = emailParts.first;
-          }
-        }
+      String ad = 'Kullanıcı';
+      String soyad = '';
 
-        if (mounted) {
-          setState(() {
-            _kullanici = KullaniciModel(
-              uid: user.uid,
-              email: user.email ?? '',
-              ad: ad,
-              soyad: soyad,
-              toplamPuan: 0,
-              katilimSayisi: 0,
-            );
-            _isLoading = false;
-            _errorMessage = null; // Fallback veri gösterildiği için hata mesajı gösterme
-          });
+      if (user.displayName != null && user.displayName!.isNotEmpty) {
+        final nameParts = user.displayName!.split(' ');
+        if (nameParts.isNotEmpty) {
+          ad = nameParts.first;
+          if (nameParts.length > 1) {
+            soyad = nameParts.sublist(1).join(' ');
+          }
         }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-            _errorMessage = 'Bilgiler yüklenirken hata: $e';
-          });
+      } else if (user.email != null) {
+        final emailParts = user.email!.split('@');
+        if (emailParts.isNotEmpty) {
+          ad = emailParts.first;
         }
+      }
+
+      if (mounted) {
+        setState(() {
+          _kullanici = KullaniciModel(
+            uid: user.uid,
+            email: user.email ?? '',
+            ad: ad,
+            soyad: soyad,
+            toplamPuan: 0,
+            katilimSayisi: 0,
+          );
+          _isLoading = false;
+          _errorMessage = null;
+        });
       }
     }
   }
@@ -303,6 +322,40 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                           color: Colors.white.withOpacity(0.9),
                                         ),
                                   ),
+                                  const SizedBox(height: 20),
+                                  // Karanlık Mod anahtarı
+                                  Builder(builder: (context) {
+                                    final themeService = context.watch<ThemeService>();
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.15),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: Colors.white.withOpacity(0.25)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.dark_mode, color: Colors.white),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              'Karanlık Mod',
+                                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                          ),
+                                          Switch(
+                                            value: themeService.isDark,
+                                            onChanged: (v) => context.read<ThemeService>().toggleDark(v),
+                                            activeColor: Colors.white,
+                                            activeTrackColor: Colors.white.withOpacity(0.4),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
                                 ],
                               ),
                             ),
@@ -313,6 +366,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           child: SingleChildScrollView(
                             padding: const EdgeInsets.all(24),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
@@ -337,6 +391,75 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 24),
+                                // Kategori bazlı puanlar
+                                if (_kullanici!.kategoriPuanlari.isNotEmpty) ...[
+                                  Text(
+                                    'Kategori Bazlı Puanlar',
+                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: Theme.of(context).colorScheme.onSurface,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ..._kullanici!.kategoriPuanlari.entries.map((entry) {
+                                    final kategoriAdi = _kategoriIsimleri[entry.key] ?? 'Bilinmeyen Kategori';
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context).cardColor,
+                                        borderRadius: BorderRadius.circular(16),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppTheme.vibrantPurple.withOpacity(0.1),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.electricBlue.withOpacity(0.1),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: Icon(
+                                              Icons.category,
+                                              color: AppTheme.electricBlue,
+                                              size: 24,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 16),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  kategoriAdi,
+                                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                                        fontWeight: FontWeight.w600,
+                                                        color: Theme.of(context).colorScheme.onSurface,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  '${entry.value} puan',
+                                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                        color: AppTheme.vibrantPurple,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ],
                               ],
                             ),
                           ),
@@ -405,4 +528,5 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 }
+
 

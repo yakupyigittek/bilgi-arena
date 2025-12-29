@@ -42,6 +42,7 @@ class PuanService {
         cevap: cevap,
         puan: puan,
         cevapZamani: DateTime.now(),
+        kategoriId: soru.kategoriId,
       );
 
       await _firestore
@@ -50,6 +51,10 @@ class PuanService {
 
       if (dogruMu) {
         await _userService.puanEkle(kullaniciId, puan);
+        // Kategori bazlı puan güncellemesi
+        if (soru.kategoriId != null && soru.kategoriId!.isNotEmpty) {
+          await _userService.kategoriPuanEkle(kullaniciId, soru.kategoriId!, puan);
+        }
       }
     } catch (e) {
       throw 'Cevap kaydedilirken bir hata oluştu: $e';
@@ -100,4 +105,15 @@ class PuanService {
       throw 'Kullanıcı cevapları getirilirken bir hata oluştu: $e';
     }
   }
+
+  /// Kullanıcının kategori bazlı puanlarını getirir
+  Future<Map<String, int>> getKategoriPuanlari(String kullaniciId) async {
+    try {
+      final kullanici = await _userService.getKullaniciModel(kullaniciId);
+      return kullanici?.kategoriPuanlari ?? {};
+    } catch (e) {
+      throw 'Kategori puanları getirilirken bir hata oluştu: $e';
+    }
+  }
 }
+

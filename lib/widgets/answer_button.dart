@@ -79,7 +79,7 @@ class _AnswerButtonState extends State<AnswerButton>
     if (widget.isSelected) {
       return AppTheme.electricBlue;
     }
-    return Colors.white;
+    return Theme.of(context).colorScheme.surface;
   }
 
   Color _getTextColor() {
@@ -91,7 +91,7 @@ class _AnswerButtonState extends State<AnswerButton>
     if (widget.isSelected) {
       return Colors.white;
     }
-    return const Color(0xFF1A1A2E);
+    return Theme.of(context).colorScheme.onSurface;
   }
 
   Color _getBorderColor() {
@@ -105,7 +105,7 @@ class _AnswerButtonState extends State<AnswerButton>
     if (widget.isSelected) {
       return AppTheme.electricBlue;
     }
-    return Colors.grey[300]!;
+    return Theme.of(context).colorScheme.onSurface.withOpacity(0.3);
   }
 
   @override
@@ -155,7 +155,7 @@ class _AnswerButtonState extends State<AnswerButton>
                             ? Colors.white.withOpacity(0.25)
                             : widget.isSelected
                                 ? Colors.white.withOpacity(0.25)
-                                : AppTheme.vibrantPurple.withOpacity(0.1),
+                                : Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: _getTextColor(),
@@ -237,5 +237,4 @@ class _AnswerButtonState extends State<AnswerButton>
     );
   }
 }
-
 

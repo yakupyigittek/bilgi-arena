@@ -9,6 +9,7 @@ class KullaniciModel {
   final int katilimSayisi;
   final DateTime? olusturmaTarihi;
   final String? documentId; // Firestore document ID
+  final Map<String, int> kategoriPuanlari; // Kategori ID -> Puan mapping
 
   KullaniciModel({
     required this.uid,
@@ -19,7 +20,8 @@ class KullaniciModel {
     this.katilimSayisi = 0,
     this.olusturmaTarihi,
     this.documentId,
-  });
+    Map<String, int>? kategoriPuanlari,
+  }) : kategoriPuanlari = kategoriPuanlari ?? {};
 
   /// Firestore'dan gelen Map'i KullaniciModel'e dönüştürür
   factory KullaniciModel.fromFirestore(
@@ -40,6 +42,17 @@ class KullaniciModel {
       }
     }
 
+    // Kategori puanlarını parse et
+    Map<String, int> kategoriPuanlari = {};
+    if (data['kategori_puanlari'] != null) {
+      final kategoriPuanlariMap = data['kategori_puanlari'] as Map<String, dynamic>?;
+      if (kategoriPuanlariMap != null) {
+        kategoriPuanlari = kategoriPuanlariMap.map(
+          (key, value) => MapEntry(key, (value as num).toInt()),
+        );
+      }
+    }
+
     return KullaniciModel(
       uid: data['uid'] as String? ?? docId,
       email: data['email'] as String? ?? '',
@@ -49,6 +62,7 @@ class KullaniciModel {
       katilimSayisi: data['katilim_sayisi'] as int? ?? 0,
       olusturmaTarihi: olusturmaTarihi,
       documentId: docId,
+      kategoriPuanlari: kategoriPuanlari,
     );
   }
 
@@ -62,6 +76,7 @@ class KullaniciModel {
       'toplam_puan': toplamPuan,
       'katilim_sayisi': katilimSayisi,
       'olusturmaTarihi': olusturmaTarihi ?? DateTime.now(),
+      'kategori_puanlari': kategoriPuanlari,
     };
   }
 
@@ -74,6 +89,12 @@ class KullaniciModel {
     final soyadBas = soyad.isNotEmpty ? soyad[0].toUpperCase() : '';
     return '$adBas$soyadBas';
   }
+
+  /// Belirli bir kategoriden toplanan puanı döndürür
+  int getKategoriPuan(String kategoriId) {
+    return kategoriPuanlari[kategoriId] ?? 0;
+  }
 }
+
 
 

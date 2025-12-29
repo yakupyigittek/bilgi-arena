@@ -7,6 +7,7 @@ import '../models/kullanici_model.dart';
 import '../widgets/yarisma_card.dart';
 import 'yarisma_detay_screen.dart';
 import 'profil_screen.dart';
+import 'leaderboard_screen.dart';
 import '../theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -26,12 +27,13 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _currentIndex,
         children: const [
           _YarismaListesiWidget(),
+          LeaderboardScreen(),
           ProfilScreen(),
         ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
@@ -56,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _currentIndex = index;
               });
             },
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             indicatorColor: AppTheme.vibrantPurple.withOpacity(0.15),
             height: 70,
             destinations: [
@@ -64,6 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icon(Icons.home_outlined, color: Colors.grey[600]),
                 selectedIcon: const Icon(Icons.home, color: AppTheme.vibrantPurple),
                 label: 'Ana Sayfa',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.emoji_events_outlined, color: Colors.grey[600]),
+                selectedIcon: const Icon(Icons.emoji_events, color: AppTheme.vibrantPurple),
+                label: 'Liderlik',
               ),
               NavigationDestination(
                 icon: Icon(Icons.person_outline, color: Colors.grey[600]),
@@ -348,10 +355,15 @@ class _YarismaListesiWidgetState extends State<_YarismaListesiWidget> with Singl
                     duration: Duration(milliseconds: 300 + (index * 100)),
                     curve: Curves.easeOutBack,
                     builder: (context, value, child) {
+                      // easeOutBack overshoot yaparak 1.0'dan büyük değer üretebilir.
+                      // Opacity 0.0–1.0 aralığında olmalı; bu yüzden clamp uyguluyoruz.
+                      final safeOpacity = value.clamp(0.0, 1.0);
+                      // Ölçek için de küçük bir alt sınır vererek görsel stabilite sağlarız.
+                      final safeScale = value.clamp(0.95, 1.0);
                       return Transform.scale(
-                        scale: value,
+                        scale: safeScale,
                         child: Opacity(
-                          opacity: value,
+                          opacity: safeOpacity,
                           child: child,
                         ),
                       );

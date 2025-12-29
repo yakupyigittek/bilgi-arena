@@ -77,7 +77,7 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: Material(
-              color: Colors.white,
+              color: Theme.of(context).cardColor,
               child: InkWell(
                 onTap: widget.onTap,
                 borderRadius: BorderRadius.circular(20),
@@ -115,11 +115,10 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
                               children: [
                                 Text(
                                   widget.yarisma.displayName,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1A1A2E),
-                                  ),
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(context).colorScheme.onSurface,
+                                      ),
                                 ),
                                 const SizedBox(height: 2),
                                 // Aktif rozeti - inline
@@ -243,6 +242,7 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
     required String label,
     required Color color,
   }) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       decoration: BoxDecoration(
@@ -276,8 +276,8 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 9,
-                  color: Colors.grey[600],
+                  fontSize: 9.0,
+                  color: onSurface.withOpacity(0.6),
                   fontWeight: FontWeight.w500,
                 ),
               ),
