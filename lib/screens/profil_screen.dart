@@ -25,7 +25,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
   KullaniciModel? _kullanici;
   bool _isLoading = true;
   String? _errorMessage;
-  List<Map<String, dynamic>> _kategoriler = [];
   Map<String, String> _kategoriIsimleri = {}; // kategoriId -> kategoriAdi
 
   @override
@@ -48,7 +47,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
         }
       }
       setState(() {
-        _kategoriler = kategoriler;
         _kategoriIsimleri = kategoriIsimleri;
       });
     } catch (e) {
@@ -257,7 +255,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           child: SafeArea(
                             bottom: false,
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+                              padding: const EdgeInsets.fromLTRB(24, 10, 24, 20),
                               child: Column(
                                 children: [
                                   // Başlık ve çıkış butonu
@@ -284,45 +282,57 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 32),
-                                  // Avatar ve kullanıcı bilgileri
-                                  Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 4,
+                                  const SizedBox(height: 12),
+                                  // Avatar ve kullanıcı bilgileri — yatay düzen
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 3,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withOpacity(0.2),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        child: ProfilAvatar(
+                                          basHarfler: _kullanici!.basHarfler,
+                                          size: 64,
+                                        ),
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.2),
-                                          blurRadius: 20,
-                                          offset: const Offset(0, 8),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              _kullanici!.tamAd,
+                                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              _kullanici!.email,
+                                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                    color: Colors.white.withOpacity(0.85),
+                                                  ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                    child: ProfilAvatar(
-                                      basHarfler: _kullanici!.basHarfler,
-                                      size: 100,
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 20),
-                                  Text(
-                                    _kullanici!.tamAd,
-                                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _kullanici!.email,
-                                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                          color: Colors.white.withOpacity(0.9),
-                                        ),
-                                  ),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(height: 14),
                                   // Karanlık Mod anahtarı
                                   Builder(builder: (context) {
                                     final themeService = context.watch<ThemeService>();
@@ -349,8 +359,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                           Switch(
                                             value: themeService.isDark,
                                             onChanged: (v) => context.read<ThemeService>().toggleDark(v),
-                                            activeColor: Colors.white,
-                                            activeTrackColor: Colors.white.withOpacity(0.4),
+                                            activeThumbColor: Colors.white,
+                                            activeTrackColor: Colors.white.withValues(alpha: 0.4),
                                           ),
                                         ],
                                       ),

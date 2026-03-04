@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/yarisma_model.dart';
+import '../services/yarisma_service.dart';
 import '../theme/app_theme.dart';
 
 /// Yarışma kartı widget'ı
@@ -21,6 +22,7 @@ class YarismaCard extends StatefulWidget {
 class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
+  final YarismaService _yarismaService = YarismaService();
 
   @override
   void initState() {
@@ -174,7 +176,7 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
                               color: AppTheme.vibrantPurple,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: _buildCompactStat(
                               icon: Icons.timer,
@@ -183,7 +185,32 @@ class _YarismaCardState extends State<YarismaCard> with SingleTickerProviderStat
                               color: AppTheme.electricBlue,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
+                          // Katılımcı sayısı — gerçek zamanlı
+                          Expanded(
+                            child: widget.yarisma.documentId != null
+                                ? StreamBuilder<int>(
+                                    stream: _yarismaService
+                                        .getKatilimciSayisiStream(
+                                            widget.yarisma.documentId!),
+                                    builder: (context, snapshot) {
+                                      final count = snapshot.data ?? 0;
+                                      return _buildCompactStat(
+                                        icon: Icons.people,
+                                        value: '$count',
+                                        label: 'Katılımcı',
+                                        color: AppTheme.freshGreen,
+                                      );
+                                    },
+                                  )
+                                : _buildCompactStat(
+                                    icon: Icons.people,
+                                    value: '0',
+                                    label: 'Katılımcı',
+                                    color: AppTheme.freshGreen,
+                                  ),
+                          ),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Container(
                               padding: const EdgeInsets.symmetric(

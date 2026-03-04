@@ -30,7 +30,7 @@ class SoruService {
             .get();
 
         final sorular = querySnapshot.docs
-            .map((doc) => SoruModel.fromFirestore(doc.data()!, doc.id))
+            .map((doc) => SoruModel.fromFirestore(doc.data(), doc.id))
             .toList();
         tumSorular.addAll(sorular);
       }

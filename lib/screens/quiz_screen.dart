@@ -8,9 +8,9 @@ import '../services/puan_service.dart';
 import '../services/yarisma_katilim_service.dart';
 import '../services/auth_service.dart';
 import '../widgets/progress_indicator.dart';
-import '../widgets/answer_button.dart';
 import '../widgets/timer_widget.dart';
 import '../theme/app_theme.dart';
+import 'yarisma_sonuc_screen.dart';
 
 class QuizScreen extends StatefulWidget {
   final YarismaModel yarisma;
@@ -51,12 +51,6 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-  }
-
-  Future<bool> _onWillPop() async {
-    // Geri butonuna basıldığında ilerlemeyi kaydet
-    await _saveProgress();
-    return true;
   }
 
   Future<void> _saveProgress() async {
@@ -251,7 +245,15 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final toplamPuan = await _puanService.getYarismaToplamPuan(yarismaDocId, user.uid);
+      final cevaplar = await _puanService.getKullaniciCevaplari(yarismaDocId, user.uid);
+      int toplamPuan = 0;
+      int dogruSayisi = 0;
+      for (var c in cevaplar) {
+        toplamPuan += c.puan;
+        if (c.puan > 0) dogruSayisi++;
+      }
+      final yanlisSayisi = cevaplar.length - dogruSayisi;
+
       await _katilimService.tamamlaKatilim(
         yarismaId: yarismaDocId,
         kullaniciId: user.uid,
@@ -260,9 +262,16 @@ class _QuizScreenState extends State<QuizScreen> {
       );
 
       if (mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Yarışma tamamlandı! Toplam puan: $toplamPuan'), backgroundColor: Colors.green),
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => YarismaSonucScreen(
+              yarisma: widget.yarisma,
+              toplamPuan: toplamPuan,
+              dogruSayisi: dogruSayisi,
+              yanlisSayisi: yanlisSayisi,
+              toplamSoru: _sorular.length,
+            ),
+          ),
         );
       }
     } catch (e) {
@@ -296,9 +305,8 @@ class _QuizScreenState extends State<QuizScreen> {
 
     return PopScope(
       canPop: true,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
-          // Geri butonuna basıldığında ilerlemeyi kaydet
           _saveProgress();
         }
       },
@@ -375,52 +383,54 @@ class _QuizScreenState extends State<QuizScreen> {
                       topRight: Radius.circular(32),
                     ),
                   ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Soru kartı
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           decoration: BoxDecoration(
                             color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18),
                             boxShadow: [
                               BoxShadow(
                                 color: AppTheme.vibrantPurple.withOpacity(0.1),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Text(
                             currentSoru.soruMetni,
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: Theme.of(context).colorScheme.onSurface,
-                                  height: 1.4,
+                                  height: 1.35,
                                 ),
                           ),
                         ),
-                        const SizedBox(height: 28),
-                        // Cevap seçenekleri
+                        const SizedBox(height: 12),
+                        // Cevap seçenekleri — Expanded ile kalan alanı eşit böl
                         ...List.generate(currentSoru.secenekler.length, (index) {
                           final optionLabel = String.fromCharCode(65 + index);
                           final optionText = currentSoru.secenekler[index];
-                          return AnswerButton(
-                            optionLabel: optionLabel,
-                            optionText: optionText,
-                            isSelected: _selectedAnswer == optionLabel,
-                            isCorrect: currentSoru.dogruCevap.toUpperCase() == optionLabel.toUpperCase(),
-                            showResult: _showResult,
-                            onTap: () => _onAnswerSelected(optionLabel),
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: _CompactAnswerButton(
+                                optionLabel: optionLabel,
+                                optionText: optionText,
+                                isSelected: _selectedAnswer == optionLabel,
+                                isCorrect: currentSoru.dogruCevap.toUpperCase() == optionLabel.toUpperCase(),
+                                showResult: _showResult,
+                                onTap: () => _onAnswerSelected(optionLabel),
+                              ),
+                            ),
                           );
                         }),
-                        const SizedBox(height: 24),
-                        // Altta boşluk; alt barda buton var
-                        const SizedBox(height: 80),
                       ],
                     ),
                   ),
@@ -459,3 +469,118 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 }
+
+/// Quiz ekranı için kompakt, tam yüksekliği dolduran cevap butonu
+class _CompactAnswerButton extends StatelessWidget {
+  final String optionLabel;
+  final String optionText;
+  final bool isSelected;
+  final bool isCorrect;
+  final bool showResult;
+  final VoidCallback? onTap;
+
+  const _CompactAnswerButton({
+    required this.optionLabel,
+    required this.optionText,
+    required this.isSelected,
+    required this.isCorrect,
+    required this.showResult,
+    this.onTap,
+  });
+
+  Color _bgColor(BuildContext context) {
+    if (showResult) {
+      if (isCorrect) return AppTheme.freshGreen;
+      if (isSelected) return AppTheme.softRed;
+    }
+    if (isSelected) return AppTheme.electricBlue;
+    return Theme.of(context).cardColor;
+  }
+
+  Color _textColor(BuildContext context) {
+    if (showResult && (isCorrect || isSelected)) return Colors.white;
+    if (isSelected) return Colors.white;
+    return Theme.of(context).colorScheme.onSurface;
+  }
+
+  Color _borderColor(BuildContext context) {
+    if (showResult) {
+      if (isCorrect) return AppTheme.freshGreen;
+      if (isSelected) return AppTheme.softRed;
+    }
+    if (isSelected) return AppTheme.electricBlue;
+    return Theme.of(context).colorScheme.onSurface.withOpacity(0.15);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tc = _textColor(context);
+    return GestureDetector(
+      onTap: (showResult) ? null : onTap,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _bgColor(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _borderColor(context), width: 2),
+          boxShadow: [
+            if (isSelected || showResult)
+              BoxShadow(
+                color: _bgColor(context).withOpacity(0.3),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          child: Row(
+            children: [
+              // Seçenek harfi dairesi
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: tc, width: 1.5),
+                  color: (isSelected || (showResult && isCorrect))
+                      ? Colors.white.withOpacity(0.2)
+                      : Colors.transparent,
+                ),
+                child: Center(
+                  child: Text(
+                    optionLabel,
+                    style: TextStyle(
+                      color: tc,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  optionText,
+                  style: TextStyle(
+                    color: tc,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (showResult && isCorrect)
+                Icon(Icons.check_circle, color: Colors.white, size: 20)
+              else if (showResult && isSelected && !isCorrect)
+                Icon(Icons.cancel, color: Colors.white, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

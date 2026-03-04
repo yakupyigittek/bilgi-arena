@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/kullanici_model.dart';
 
 /// Liderlik tablosu girdisi modeli
 class LeaderboardEntry {

@@ -134,4 +134,13 @@ class YarismaService {
       throw 'Rastgele sorular seçilirken bir hata oluştu: $e';
     }
   }
+
+  /// Bir yarışmaya katılan toplam kullanıcı sayısını gerçek zamanlı döndürür
+  Stream<int> getKatilimciSayisiStream(String yarismaDocumentId) {
+    return _firestore
+        .collection('yarisma_katilim')
+        .where('yarisma_id', isEqualTo: yarismaDocumentId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
+  }
 }
