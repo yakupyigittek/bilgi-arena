@@ -29,14 +29,13 @@ class LeaderboardService {
   /// Genel liderlik tablosunu getirir (tüm kullanıcıların toplam puanlarına göre)
   Future<List<LeaderboardEntry>> getGenelLiderlikTablosu({int limit = 100}) async {
     try {
+      // orderBy kaldırıldı — composite index gerektirmiyor
       final querySnapshot = await _firestore
           .collection('kullanici')
-          .orderBy('toplam_puan', descending: true)
           .limit(limit)
           .get();
 
       final entries = <LeaderboardEntry>[];
-      int sira = 1;
 
       for (var doc in querySnapshot.docs) {
         final data = doc.data();
@@ -46,8 +45,21 @@ class LeaderboardService {
           soyad: data['soyad'] as String? ?? '',
           email: data['email'] as String? ?? '',
           puan: data['toplam_puan'] as int? ?? 0,
-          sira: sira++,
+          sira: 0, // Aşağıda atanacak
         ));
+      }
+
+      // Client-side sıralama
+      entries.sort((a, b) => b.puan.compareTo(a.puan));
+      for (int i = 0; i < entries.length; i++) {
+        entries[i] = LeaderboardEntry(
+          kullaniciId: entries[i].kullaniciId,
+          ad: entries[i].ad,
+          soyad: entries[i].soyad,
+          email: entries[i].email,
+          puan: entries[i].puan,
+          sira: i + 1,
+        );
       }
 
       return entries;

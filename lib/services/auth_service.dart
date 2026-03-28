@@ -1,11 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
 
   User? get currentUser => _auth.currentUser;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
+
+  // ─── Email / Şifre ──────────────────────────────────────────────────────────
 
   Future<UserCredential?> signInWithEmailAndPassword(
     String email,
@@ -41,24 +46,59 @@ class AuthService {
     }
   }
 
-  String _handleSignUpException(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'weak-password':
-        return 'Şifre çok zayıf. Lütfen daha güçlü bir şifre seçin.';
-      case 'email-already-in-use':
-        return 'Bu email adresi zaten kullanılıyor.';
-      case 'invalid-email':
-        return 'Geçersiz email adresi.';
-      case 'operation-not-allowed':
-        return 'Email/Password kaydı şu anda aktif değil. Lütfen Firebase Console\'dan aktif edin.';
-      default:
-        return 'Kayıt olurken bir hata oluştu: ${e.message ?? e.code}';
+  // ─── Google Sign-In ─────────────────────────────────────────────────────────
+
+  /// Google hesabıyla giriş yapar veya hesap yoksa oluşturur.
+  /// Dönen [UserCredential] üzerinden [user.displayName] ve [user.email]
+  /// kullanılabilir; Firestore kaydı [UserDataSetupWrapper] tarafından yapılır.
+  Future<UserCredential?> signInWithGoogle() async {
+    try {
+      if (kIsWeb) {
+        // Web platformu için Firebase Auth Pop-Up kullanıyoruz (Google Identity sorunu çözümü)
+        GoogleAuthProvider googleProvider = GoogleAuthProvider();
+        
+        // Kullanıcı giriş yapmak istediğinde hesabı seçtirtmek için ek parametre:
+        googleProvider.setCustomParameters({
+          'prompt': 'select_account'
+        });
+
+        return await _auth.signInWithPopup(googleProvider);
+      } else {
+        // Mobil (Android/iOS) platformu için
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) {
+          // Kullanıcı pencereyi kapattı
+          return null;
+        }
+
+        // Google token'larını al
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+
+        // Firebase credential oluştur
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        // Firebase'e giriş yap
+        return await _auth.signInWithCredential(credential);
+      }
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw 'Google ile giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.';
     }
   }
 
+  // ─── Çıkış / Silme ──────────────────────────────────────────────────────────
+
   Future<void> signOut() async {
     try {
-      await _auth.signOut();
+      await Future.wait([
+        _auth.signOut(),
+        _googleSignIn.signOut(),
+      ]);
     } catch (e) {
       throw 'Çıkış yapılırken bir hata oluştu.';
     }
@@ -72,6 +112,23 @@ class AuthService {
       }
     } catch (e) {
       throw 'Kullanıcı silinirken bir hata oluştu: $e';
+    }
+  }
+
+  // ─── Hata Yönetimi ──────────────────────────────────────────────────────────
+
+  String _handleSignUpException(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'weak-password':
+        return 'Şifre çok zayıf. Lütfen daha güçlü bir şifre seçin.';
+      case 'email-already-in-use':
+        return 'Bu email adresi zaten kullanılıyor.';
+      case 'invalid-email':
+        return 'Geçersiz email adresi.';
+      case 'operation-not-allowed':
+        return 'Email/Password kaydı şu anda aktif değil. Lütfen Firebase Console\'dan aktif edin.';
+      default:
+        return 'Kayıt olurken bir hata oluştu: ${e.message ?? e.code}';
     }
   }
 
@@ -91,9 +148,10 @@ class AuthService {
         return 'Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.';
       case 'operation-not-allowed':
         return 'Email/Password girişi şu anda aktif değil. Lütfen Firebase Console\'dan aktif edin.';
+      case 'account-exists-with-different-credential':
+        return 'Bu email farklı bir giriş yöntemiyle kayıtlı.';
       default:
         return 'Giriş yapılırken bir hata oluştu: ${e.message ?? e.code}';
     }
   }
 }
-

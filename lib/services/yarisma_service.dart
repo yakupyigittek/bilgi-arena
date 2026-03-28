@@ -59,10 +59,10 @@ class YarismaService {
   /// ID'ler String (Document ID) olarak döndürülür.
   Future<List<String>> getYarismaSoruIdleri(String yarismaDocumentId) async {
     try {
+      // orderBy kaldırıldı — composite index gerektirmez
       final querySnapshot = await _firestore
           .collection('yarisma_soru')
           .where('yarisma_id', isEqualTo: yarismaDocumentId)
-          .orderBy('soru_sirasi', descending: false)
           .get();
 
       final soruIdleri = querySnapshot.docs
@@ -71,20 +71,7 @@ class YarismaService {
           
       return soruIdleri;
     } catch (e) {
-      // Hata durumunda veya sıralama alanı yoksa sırasız getirmeyi dene
-      try {
-        final querySnapshot = await _firestore
-            .collection('yarisma_soru')
-            .where('yarisma_id', isEqualTo: yarismaDocumentId)
-            .get();
-
-        final soruIdleri = querySnapshot.docs
-            .map((doc) => doc.data()['soru_id'] as String)
-            .toList();
-        return soruIdleri;
-      } catch (e2) {
-        throw 'Yarışma soruları alınırken bir hata oluştu: $e2';
-      }
+      throw 'Yarışma soruları alınırken bir hata oluştu: $e';
     }
   }
 

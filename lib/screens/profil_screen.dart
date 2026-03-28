@@ -34,23 +34,28 @@ class _ProfilScreenState extends State<ProfilScreen> {
     _loadKullaniciBilgileri();
   }
 
-  /// Kategorileri yükler
+  /// Kategorileri yükler — hata olursa sessizce geçer
   Future<void> _loadKategoriler() async {
     try {
       final kategoriler = await _leaderboardService.getKategoriler();
       final kategoriIsimleri = <String, String>{};
       for (var kategori in kategoriler) {
         final id = kategori['id'] as String?;
-        final ad = kategori['kategori_adi'] as String? ?? kategori['ad'] as String? ?? 'Bilinmeyen';
-        if (id != null) {
+        final ad = kategori['kategori_adi'] as String? ??
+            kategori['ad'] as String? ??
+            kategori['isim'] as String?;
+        if (id != null && ad != null) {
           kategoriIsimleri[id] = ad;
         }
       }
-      setState(() {
-        _kategoriIsimleri = kategoriIsimleri;
-      });
+      if (mounted) {
+        setState(() {
+          _kategoriIsimleri = kategoriIsimleri;
+        });
+      }
     } catch (e) {
-      print('Kategoriler yüklenirken hata: $e');
+      // 'kategori' koleksiyonuna erişim yoksa sessizce geç
+      // Profil ekranında kategori adları gösterilmeyecek, ID görünür
     }
   }
 
@@ -413,7 +418,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                   ..._kullanici!.kategoriPuanlari.entries.map((entry) {
-                                    final kategoriAdi = _kategoriIsimleri[entry.key] ?? 'Bilinmeyen Kategori';
+                                    final kategoriAdi = _kategoriIsimleri.containsKey(entry.key)
+                                        ? _kategoriIsimleri[entry.key]!
+                                        : 'Kategori ${entry.key.substring(0, entry.key.length.clamp(0, 6))}';
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 12),
                                       padding: const EdgeInsets.all(16),
