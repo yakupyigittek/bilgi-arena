@@ -23,6 +23,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
   String? _seciliKategoriId;
   bool _isLoading = true;
   String? _errorMessage;
+  String? _kategoriErrorMessage;
   String? _currentUserId;
 
   @override
@@ -43,18 +44,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _kategoriErrorMessage = null;
     });
 
     try {
       final genelLiderlik = await _leaderboardService.getGenelLiderlikTablosu();
+      if (!mounted) return;
       setState(() {
         _genelLiderlik = genelLiderlik;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Veriler yüklenirken hata oluştu.';
+        _errorMessage = 'Veriler yüklenirken hata oluştu.\nDetay: $e';
       });
     }
 
@@ -77,11 +81,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   Future<void> _loadKategoriLiderlik() async {
     if (_seciliKategoriId == null) return;
+    if (mounted) {
+      setState(() {
+        _kategoriErrorMessage = null;
+      });
+    }
     try {
       final result = await _leaderboardService.getKategoriLiderlikTablosu(_seciliKategoriId!);
-      setState(() => _kategoriLiderlik = result);
+      if (!mounted) return;
+      setState(() {
+        _kategoriLiderlik = result;
+        _kategoriErrorMessage = null;
+      });
     } catch (e) {
-      setState(() => _errorMessage = 'Kategori yüklenemedi.');
+      if (!mounted) return;
+      setState(() {
+        _kategoriLiderlik = [];
+        _kategoriErrorMessage = 'Kategori yüklenemedi.\nDetay: $e';
+      });
     }
   }
 
@@ -298,6 +315,53 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
 
   // ── Kategori Tab ─────────────────────────────────────────────────────────────
   Widget _buildKategoriTab() {
+    final Widget kategoriIcerik;
+
+    if (_kategoriErrorMessage != null) {
+      kategoriIcerik = Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: AppTheme.softRed),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _kategoriErrorMessage!,
+                style: TextStyle(color: AppTheme.softRed),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadKategoriLiderlik,
+              child: const Text('Tekrar Dene'),
+            ),
+          ],
+        ),
+      );
+    } else if (_kategoriler.isNotEmpty) {
+      kategoriIcerik = _kategoriLiderlik.isEmpty
+          ? _buildBosList()
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 100),
+              children: [
+                _buildPodium(_kategoriLiderlik.take(3).toList()),
+                if (_kategoriLiderlik.length > 3)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Column(
+                      children: _kategoriLiderlik.skip(3).map((e) {
+                        return _buildListCard(e, e.kullaniciId == _currentUserId);
+                      }).toList(),
+                    ),
+                  ),
+              ],
+            );
+    } else {
+      kategoriIcerik = _buildBosList();
+    }
+
     return Column(children: [
       if (_kategoriler.isNotEmpty)
         Container(
@@ -330,28 +394,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
             },
           ),
         ),
-      if (_kategoriler.isNotEmpty)
-        Expanded(
-          child: _kategoriLiderlik.isEmpty
-              ? _buildBosList()
-              : ListView(
-                  padding: const EdgeInsets.only(bottom: 100),
-                  children: [
-                    _buildPodium(_kategoriLiderlik.take(3).toList()),
-                    if (_kategoriLiderlik.length > 3)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                        child: Column(
-                          children: _kategoriLiderlik.skip(3).map((e) {
-                            return _buildListCard(e, e.kullaniciId == _currentUserId);
-                          }).toList(),
-                        ),
-                      ),
-                  ],
-                ),
-        )
-      else
-        Expanded(child: _buildBosList()),
+      Expanded(child: kategoriIcerik),
     ]);
   }
 

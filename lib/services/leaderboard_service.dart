@@ -26,6 +26,12 @@ class LeaderboardEntry {
 class LeaderboardService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  int _readInt(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   /// Genel liderlik tablosunu getirir (tüm kullanıcıların toplam puanlarına göre)
   Future<List<LeaderboardEntry>> getGenelLiderlikTablosu({int limit = 100}) async {
     try {
@@ -41,10 +47,10 @@ class LeaderboardService {
         final data = doc.data();
         entries.add(LeaderboardEntry(
           kullaniciId: doc.id,
-          ad: data['ad'] as String? ?? '',
-          soyad: data['soyad'] as String? ?? '',
-          email: data['email'] as String? ?? '',
-          puan: data['toplam_puan'] as int? ?? 0,
+          ad: data['ad']?.toString() ?? '',
+          soyad: data['soyad']?.toString() ?? '',
+          email: data['email']?.toString() ?? '',
+          puan: _readInt(data['toplam_puan']),
           sira: 0, // Aşağıda atanacak
         ));
       }
@@ -84,7 +90,7 @@ class LeaderboardService {
       for (var doc in querySnapshot.docs) {
         final data = doc.data();
         final kategoriPuanlari = data['kategori_puanlari'] as Map<String, dynamic>? ?? {};
-        final kategoriPuan = (kategoriPuanlari[kategoriId] as int?) ?? 0;
+        final kategoriPuan = _readInt(kategoriPuanlari[kategoriId]);
 
         if (kategoriPuan > 0) {
           kullaniciPuanlari[doc.id] = kategoriPuan;
@@ -106,9 +112,9 @@ class LeaderboardService {
           final kullaniciData = kullaniciDoc.data()!;
           entries.add(LeaderboardEntry(
             kullaniciId: entry.key,
-            ad: kullaniciData['ad'] as String? ?? '',
-            soyad: kullaniciData['soyad'] as String? ?? '',
-            email: kullaniciData['email'] as String? ?? '',
+            ad: kullaniciData['ad']?.toString() ?? '',
+            soyad: kullaniciData['soyad']?.toString() ?? '',
+            email: kullaniciData['email']?.toString() ?? '',
             puan: entry.value,
             sira: sira++,
           ));
@@ -129,7 +135,7 @@ class LeaderboardService {
         return -1; // Kullanıcı bulunamadı
       }
 
-      final kullaniciPuan = kullaniciDoc.data()?['toplam_puan'] as int? ?? 0;
+      final kullaniciPuan = _readInt(kullaniciDoc.data()?['toplam_puan']);
 
       // Bu puandan daha yüksek puana sahip kullanıcı sayısını say
       final querySnapshot = await _firestore
@@ -152,7 +158,7 @@ class LeaderboardService {
       }
 
       final kategoriPuanlari = kullaniciDoc.data()?['kategori_puanlari'] as Map<String, dynamic>? ?? {};
-      final kullaniciKategoriPuan = (kategoriPuanlari[kategoriId] as int?) ?? 0;
+      final kullaniciKategoriPuan = _readInt(kategoriPuanlari[kategoriId]);
 
       if (kullaniciKategoriPuan == 0) {
         return -1; // Bu kategoriden puan yok
@@ -164,7 +170,7 @@ class LeaderboardService {
 
       for (var doc in querySnapshot.docs) {
         final kategoriPuanlari = doc.data()['kategori_puanlari'] as Map<String, dynamic>? ?? {};
-        final kategoriPuan = (kategoriPuanlari[kategoriId] as int?) ?? 0;
+        final kategoriPuan = _readInt(kategoriPuanlari[kategoriId]);
         if (kategoriPuan > kullaniciKategoriPuan) {
           dahaYuksekPuanSayisi++;
         }

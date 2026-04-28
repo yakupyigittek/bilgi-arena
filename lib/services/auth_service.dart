@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: '154256584781-3a63hhadr7dirko0bpedo6if038lckpj.apps.googleusercontent.com',
+  );
 
   User? get currentUser => _auth.currentUser;
 
@@ -54,15 +56,14 @@ class AuthService {
   Future<UserCredential?> signInWithGoogle() async {
     try {
       if (kIsWeb) {
-        // Web platformu için Firebase Auth Pop-Up kullanıyoruz (Google Identity sorunu çözümü)
-        GoogleAuthProvider googleProvider = GoogleAuthProvider();
-        
-        // Kullanıcı giriş yapmak istediğinde hesabı seçtirtmek için ek parametre:
-        googleProvider.setCustomParameters({
-          'prompt': 'select_account'
-        });
+        // Web platformunda redirect akışı, özellikle mobil Safari/PWA ortamlarında popup'a göre daha güvenilir.
+        final GoogleAuthProvider googleProvider = GoogleAuthProvider();
 
-        return await _auth.signInWithPopup(googleProvider);
+        // Kullanıcı giriş yapmak istediğinde hesabı seçtirtmek için ek parametre:
+        googleProvider.setCustomParameters({'prompt': 'select_account'});
+
+        await _auth.signInWithRedirect(googleProvider);
+        return null;
       } else {
         // Mobil (Android/iOS) platformu için
         final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
@@ -87,7 +88,7 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-      throw 'Google ile giriş yapılırken bir hata oluştu. Lütfen tekrar deneyin.';
+      throw 'Google ile giriş yapılırken bir hata oluştu: $e';
     }
   }
 
