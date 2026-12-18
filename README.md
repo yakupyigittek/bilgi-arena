@@ -14,11 +14,11 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 
 ## Ekran Görüntüleri
 
-| Giriş | Yarışma |
-|:---:|:---:|
-| <img src="screenshots/Screenshot_1797549706.png" alt="Bilgi Arena giriş ekranı" width="280"> | <img src="screenshots/Screenshot_1797549860.png" alt="Bilgi Arena yarışma ekranı" width="280"> |
+| Giriş | Yarışma | Liderlik Tablosu |
+|:---:|:---:|:---:|
+| <img src="screenshots/Screenshot_1797549706.png" alt="Bilgi Arena giriş ekranı" width="220"> | <img src="screenshots/Screenshot_1797549860.png" alt="Bilgi Arena yarışma ekranı" width="220"> | <img src="screenshots/Screenshot_1797549815.jpeg" alt="Bilgi Arena liderlik tablosu" width="220"> |
 
-> Not: Diğer ekran görüntülerinde kullanıcı e-posta adresleri ve oda kodu göründüğü için herkese açık README galerisine eklenmedi.
+> Güvenlik notu: Lobi ekranı görüntüsünde gerçek bir oda davet kodu göründüğü için bu kod gizlenene kadar galeriye eklenmedi.
 
 ## Teknolojiler
 
@@ -64,7 +64,11 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 	flutter run
 	```
 
-> Bu depodaki Firebase yapılandırma dosyaları mevcut Firebase projesine aittir. Kendi Firebase projenizle çalıştırırken yapılandırmaları yenileyin; servis hesap anahtarlarını veya özel kimlik bilgilerini depoya eklemeyin.
+### Firebase ve gizli bilgiler
+
+`google-services.json` ve `lib/firebase_options.dart`, uygulamanın Firebase'e bağlanması için kullanılan istemci yapılandırmalarıdır. Bunlarda proje kimliği ve istemci API anahtarları bulunabilir; Firebase istemci anahtarları uygulamanın içinde dağıtıldığından gizli kimlik bilgisi (şifre veya servis hesabı anahtarı) olarak değerlendirilmemelidir. Depo taramasında servis hesabı özel anahtarı veya OAuth istemci sırrı bulunmadı.
+
+Kendi Firebase projenizle çalışırken yapılandırmaları yenileyin. Firestore erişimini güvenli **Security Rules** ile sınırlandırın, API anahtarlarını uygun uygulama/API kısıtlamalarıyla koruyun ve üretimde **Firebase App Check** kullanmayı değerlendirin. Servis hesabı JSON dosyalarını, `.env` dosyalarını ve Android imzalama anahtarlarını asla commit etmeyin; `.gitignore` bu yerel dosyaları dışarıda tutacak kuralları içerir. Daha önce commit edilmiş bir sır varsa yalnızca `.gitignore` eklemek yeterli olmaz: anahtarı iptal edip yenileyin ve Git geçmişini ayrıca temizleyin.
 
 ## Proje Yapısı
 

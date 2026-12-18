@@ -43,3 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local secrets and signing credentials
+.env
+.env.*
+!.env.example
+**/secrets/
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/key.properties
+*.jks
+*.keystore
+*.p12
