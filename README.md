@@ -23,7 +23,6 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 - **Flutter & Dart** — mobil uygulama ve kullanıcı arayüzü
 - **Firebase Authentication** — e-posta/şifre ve Google ile kimlik doğrulama
 - **Cloud Firestore** — yarışmalar, sorular, oyuncular ve puanlar
-- **Provider** — tema durumu yönetimi
 - **Google Fonts** — tipografi
 
 ## Gereksinimler
@@ -47,13 +46,13 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 	flutter pub get
 	```
 
-3. Örnek Firebase yapılandırmasını gizli yerel dosyaya kopyalayın:
+3. Örnek Firebase yapılandırmasını yerel dosyaya kopyalayın:
 
 	```bash
 	cp firebase_config.example.json .firebase-config.json
 	```
 
-	`.firebase-config.json` içindeki `YOUR_...` alanlarını kendi Firebase projenizin uygulama ayarlarıyla doldurun. Android, Web ve Windows için gereken Firebase app ID ve API key'leri Firebase Console'daki uygulama ayarlarından; Google Sign-In için Web OAuth client ID'sini Google Cloud Console'dan alın. Bu yerel dosya `.gitignore` içindedir; **gerçek değerleri örnek JSON'a veya Git'e eklemeyin**.
+	`.firebase-config.json` içindeki `YOUR_...` alanlarını kendi Firebase projenizin uygulama ayarlarıyla doldurun. Android, Web ve Windows için gereken Firebase app ID ve API key'leri Firebase Console'daki uygulama ayarlarından; Google Sign-In için Web OAuth client ID'sini Google Cloud Console'dan alın.
 
 	Firebase Console'da **Authentication** bölümünden e-posta/şifre ve Google sağlayıcılarını etkinleştirin; **Cloud Firestore** oluşturup uygulamanın beklediği yarışma ve soru verilerini ekleyin. Firestore güvenlik kurallarını dağıtımdan önce uygulamanızın erişim modeline göre yapılandırın.
 
@@ -62,12 +61,6 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 	```bash
 	flutter run --dart-define-from-file=.firebase-config.json
 	```
-
-### Firebase ve gizli bilgiler
-
-Gerçek Firebase değerleri ve Google Sign-In istemci kimliği `.firebase-config.json` içinde yerel tutulur. `lib/firebase_options.dart` ve `android/app/google-services.json` artık depoya eklenmez; Firebase ayarları `--dart-define-from-file` ile derleme sırasında verilir.
-
-Firebase istemci yapılandırmasındaki API key ve uygulama kimlikleri tek başına servis hesabı parolası değildir; yine de Firebase erişimini güvenli **Security Rules** ile sınırlandırın, API anahtarlarını uygun uygulama/API kısıtlamalarıyla koruyun ve üretimde **Firebase App Check** kullanmayı değerlendirin. Servis hesabı JSON dosyalarını, `.env` dosyalarını ve Android imzalama anahtarlarını asla commit etmeyin. Daha önce public commit edilmiş gerçek bir sır varsa anahtarı iptal edip yenilemek ve Git geçmişini ayrıca temizlemek gerekir.
 
 ## Proje Yapısı
 
