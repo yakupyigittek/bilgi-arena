@@ -45,6 +45,10 @@ app.*.map.json
 /android/app/release
 
 # Local secrets and signing credentials
+.firebase-config.json
+/firebase.json
+/lib/firebase_options.dart
+/android/app/google-services.json
 .env
 .env.*
 !.env.example

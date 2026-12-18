@@ -3,9 +3,15 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthService {
+  static const _googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: '154256584781-3a63hhadr7dirko0bpedo6if038lckpj.apps.googleusercontent.com',
+    serverClientId: _googleServerClientId.isEmpty
+        ? null
+        : _googleServerClientId,
   );
 
   User? get currentUser => _auth.currentUser;
@@ -65,6 +71,12 @@ class AuthService {
         await _auth.signInWithRedirect(googleProvider);
         return null;
       } else {
+        if (_googleServerClientId.isEmpty ||
+            _googleServerClientId.startsWith('YOUR_')) {
+          throw 'Google Sign-In ayarı eksik. '
+              'GOOGLE_SERVER_CLIENT_ID değerini .firebase-config.json içine ekleyin.';
+        }
+
         // Mobil (Android/iOS) platformu için
         final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
         if (googleUser == null) {
@@ -96,10 +108,7 @@ class AuthService {
 
   Future<void> signOut() async {
     try {
-      await Future.wait([
-        _auth.signOut(),
-        _googleSignIn.signOut(),
-      ]);
+      await Future.wait([_auth.signOut(), _googleSignIn.signOut()]);
     } catch (e) {
       throw 'Çıkış yapılırken bir hata oluştu.';
     }

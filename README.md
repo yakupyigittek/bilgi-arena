@@ -14,11 +14,9 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 
 ## Ekran Görüntüleri
 
-| Giriş | Yarışma | Liderlik Tablosu |
-|:---:|:---:|:---:|
-| <img src="screenshots/Screenshot_1797549706.png" alt="Bilgi Arena giriş ekranı" width="220"> | <img src="screenshots/Screenshot_1797549860.png" alt="Bilgi Arena yarışma ekranı" width="220"> | <img src="screenshots/Screenshot_1797549815.jpeg" alt="Bilgi Arena liderlik tablosu" width="220"> |
-
-> Güvenlik notu: Lobi ekranı görüntüsünde gerçek bir oda davet kodu göründüğü için bu kod gizlenene kadar galeriye eklenmedi.
+| Giriş | Yarışma | Liderlik Tablosu | Çevrim İçi Lobi |
+|:---:|:---:|:---:|:---:|
+| <img src="screenshots/Screenshot_1797549706.png" alt="Bilgi Arena giriş ekranı" width="180"> | <img src="screenshots/Screenshot_1797549860.png" alt="Bilgi Arena yarışma ekranı" width="180"> | <img src="screenshots/Screenshot_1797549815.jpeg" alt="Bilgi Arena liderlik tablosu" width="180"> | <img src="screenshots/Screenshot_1797549829.png" alt="Bilgi Arena çevrim içi lobi ve oda kodu" width="180"> |
 
 ## Teknolojiler
 
@@ -49,26 +47,27 @@ Bilgi Arena; kullanıcıların bilgi yarışmalarına katılabildiği, puanları
 	flutter pub get
 	```
 
-3. Firebase yapılandırmanızı projeye ekleyin. Kendi Firebase projeniz için FlutterFire CLI ile platform yapılandırmasını oluşturun:
+3. Örnek Firebase yapılandırmasını gizli yerel dosyaya kopyalayın:
 
 	```bash
-	dart pub global activate flutterfire_cli
-	flutterfire configure
+	cp firebase_config.example.json .firebase-config.json
 	```
 
-	Android'de Firebase Console'dan indirilen `google-services.json` dosyasını `android/app/` altına ekleyin. Firebase Console'da **Authentication** bölümünden e-posta/şifre ve Google sağlayıcılarını etkinleştirin; **Cloud Firestore** oluşturup uygulamanın beklediği yarışma ve soru verilerini ekleyin. Firestore güvenlik kurallarını dağıtımdan önce uygulamanızın erişim modeline göre yapılandırın.
+	`.firebase-config.json` içindeki `YOUR_...` alanlarını kendi Firebase projenizin uygulama ayarlarıyla doldurun. Android, Web ve Windows için gereken Firebase app ID ve API key'leri Firebase Console'daki uygulama ayarlarından; Google Sign-In için Web OAuth client ID'sini Google Cloud Console'dan alın. Bu yerel dosya `.gitignore` içindedir; **gerçek değerleri örnek JSON'a veya Git'e eklemeyin**.
+
+	Firebase Console'da **Authentication** bölümünden e-posta/şifre ve Google sağlayıcılarını etkinleştirin; **Cloud Firestore** oluşturup uygulamanın beklediği yarışma ve soru verilerini ekleyin. Firestore güvenlik kurallarını dağıtımdan önce uygulamanızın erişim modeline göre yapılandırın.
 
 4. Uygulamayı bağlı cihazda veya emülatörde başlatın:
 
 	```bash
-	flutter run
+	flutter run --dart-define-from-file=.firebase-config.json
 	```
 
 ### Firebase ve gizli bilgiler
 
-`google-services.json` ve `lib/firebase_options.dart`, uygulamanın Firebase'e bağlanması için kullanılan istemci yapılandırmalarıdır. Bunlarda proje kimliği ve istemci API anahtarları bulunabilir; Firebase istemci anahtarları uygulamanın içinde dağıtıldığından gizli kimlik bilgisi (şifre veya servis hesabı anahtarı) olarak değerlendirilmemelidir. Depo taramasında servis hesabı özel anahtarı veya OAuth istemci sırrı bulunmadı.
+Gerçek Firebase değerleri ve Google Sign-In istemci kimliği `.firebase-config.json` içinde yerel tutulur. `lib/firebase_options.dart` ve `android/app/google-services.json` artık depoya eklenmez; Firebase ayarları `--dart-define-from-file` ile derleme sırasında verilir.
 
-Kendi Firebase projenizle çalışırken yapılandırmaları yenileyin. Firestore erişimini güvenli **Security Rules** ile sınırlandırın, API anahtarlarını uygun uygulama/API kısıtlamalarıyla koruyun ve üretimde **Firebase App Check** kullanmayı değerlendirin. Servis hesabı JSON dosyalarını, `.env` dosyalarını ve Android imzalama anahtarlarını asla commit etmeyin; `.gitignore` bu yerel dosyaları dışarıda tutacak kuralları içerir. Daha önce commit edilmiş bir sır varsa yalnızca `.gitignore` eklemek yeterli olmaz: anahtarı iptal edip yenileyin ve Git geçmişini ayrıca temizleyin.
+Firebase istemci yapılandırmasındaki API key ve uygulama kimlikleri tek başına servis hesabı parolası değildir; yine de Firebase erişimini güvenli **Security Rules** ile sınırlandırın, API anahtarlarını uygun uygulama/API kısıtlamalarıyla koruyun ve üretimde **Firebase App Check** kullanmayı değerlendirin. Servis hesabı JSON dosyalarını, `.env` dosyalarını ve Android imzalama anahtarlarını asla commit etmeyin. Daha önce public commit edilmiş gerçek bir sır varsa anahtarı iptal edip yenilemek ve Git geçmişini ayrıca temizlemek gerekir.
 
 ## Proje Yapısı
 

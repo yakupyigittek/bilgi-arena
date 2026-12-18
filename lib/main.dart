@@ -8,14 +8,11 @@ import 'services/user_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
-
-import 'firebase_options.dart';
+import 'firebase_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: FirebaseConfig.currentPlatform);
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeService()..load(),
@@ -120,7 +117,7 @@ class _UserDataSetupWrapperState extends State<UserDataSetupWrapper> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        
+
         // Kontrol tamamlandı, ana ekrana yönlendir.
         return const HomeScreen();
       },
